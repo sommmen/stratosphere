@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  merge_group:
+  workflow_dispatch:
+
+# Cancels superseded pull request runs, never a push to the default branch or a merge_group run.
+# Only pull requests share a group; run_id gives every other event its own, so no push's CI is replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads the pnpm version from the packageManager field of package.json.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Validate repository intent
+        run: node stratosphere.mjs validate
+
+  # Pins actionlint to 1.7.12, the same version used locally.
+  workflow-lint:
+    name: workflow-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+        run: |
+          curl -fsSL -o actionlint.bash https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash
+          bash actionlint.bash "${ACTIONLINT_VERSION}" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/actionlint" -color
+
+  # Fails while a review thread is unresolved (references/review-threads.md). Pull requests only.
+  review-threads:
+    name: review-threads
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/ci-review-threads.yml
+
+  # The job name is the branch ruleset's single required check. review-threads must succeed on a pull request and is skipped elsewhere.
+  ci:
+    name: ci
+    needs: [build, workflow-lint, review-threads]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report CI result
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BUILD: ${{ needs.build.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          REVIEW_THREADS: ${{ needs.review-threads.result }}
+        run: |
+          threads_ok=false
+          if [[ "$REVIEW_THREADS" == "success" ]]; then
+            threads_ok=true
+          elif [[ "$EVENT_NAME" != "pull_request" && "$REVIEW_THREADS" == "skipped" ]]; then
+            threads_ok=true
+          fi
+          if [[ "$BUILD" != "success" ]] || [[ "$WORKFLOW_LINT" != "success" ]] || [[ "$threads_ok" != "true" ]]; then
+            echo "CI checks failed: build=$BUILD workflow-lint=$WORKFLOW_LINT review-threads=$REVIEW_THREADS event=$EVENT_NAME"
+            exit 1
+          fi
+          echo "All required CI checks passed."

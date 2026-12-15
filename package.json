@@ -1,0 +1,26 @@
+{
+  "name": "stratosphere",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Strategic intent as YAML: a portable CLI that validates intent and evaluates proposals, plus an agent skill that judges fit.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@toon-format/toon": "^4.4.0",
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
+}

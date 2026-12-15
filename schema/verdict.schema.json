@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sommmen/stratosphere/main/schema/verdict.schema.json",
+  "title": "Verdict v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "proposal_kind": {
+      "enum": [
+        "addition",
+        "defect",
+        "other",
+        "unknown"
+      ]
+    },
+    "admissibility": {
+      "enum": [
+        "admissible",
+        "conditional",
+        "inadmissible",
+        "undecided"
+      ]
+    },
+    "fit": {
+      "enum": [
+        "aligned",
+        "conflict",
+        "no-applicable-statement",
+        "unknown"
+      ]
+    },
+    "disposition": {
+      "enum": [
+        "aligned",
+        "conflict",
+        "no-applicable-statement",
+        "needs-work",
+        "good-but-foreign",
+        "needs-decision"
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-[0-9]{3,}$"
+          },
+          "evidence_locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "relationship": {
+            "type": "string",
+            "minLength": 1
+          },
+          "exception_id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-[0-9]{3,}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "evidence_locator",
+          "relationship"
+        ]
+      }
+    },
+    "human_review_required": {
+      "type": "boolean"
+    },
+    "redirect": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "version",
+    "fingerprint",
+    "proposal_kind",
+    "admissibility",
+    "fit",
+    "disposition",
+    "rationale",
+    "findings",
+    "human_review_required"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "good-but-foreign"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "redirect"
+        ]
+      }
+    }
+  ]
+}

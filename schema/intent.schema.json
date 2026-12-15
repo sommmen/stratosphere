@@ -1,0 +1,614 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/sommmen/stratosphere/main/schema/intent.schema.json",
+  "title": "Intent v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "layer": {
+      "enum": [
+        "organization",
+        "repository",
+        "feature"
+      ]
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*$"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "addition_scope": {
+      "enum": [
+        "open",
+        "closed"
+      ]
+    },
+    "parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ]
+    },
+    "applies_to": {
+      "$ref": "#/$defs/selector"
+    },
+    "statements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/statement"
+      }
+    },
+    "tenets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tenet"
+      }
+    },
+    "non_goals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/non_goal"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/exception"
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/criterion"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "layer",
+    "namespace",
+    "purpose"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "layer": {
+            "const": "feature"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "applies_to"
+        ],
+        "properties": {
+          "parent": false,
+          "addition_scope": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "layer": {
+            "const": "organization"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parent": false,
+          "addition_scope": false,
+          "applies_to": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "layer": {
+            "const": "repository"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "applies_to": false
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "diff",
+              "issue",
+              "text"
+            ]
+          }
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "keywords": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "proposed",
+            "retired",
+            "superseded"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "strength": {
+          "enum": [
+            "MUST",
+            "MUST NOT",
+            "SHOULD",
+            "SHOULD NOT",
+            "MAY"
+          ]
+        },
+        "applies_to": {
+          "$ref": "#/$defs/selector"
+        },
+        "refines": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "text",
+        "rationale",
+        "strength"
+      ]
+    },
+    "tenet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "proposed",
+            "retired",
+            "superseded"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "strength": {
+          "enum": [
+            "SHOULD",
+            "SHOULD NOT"
+          ]
+        },
+        "prefer_over": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applies_to": {
+          "$ref": "#/$defs/selector"
+        },
+        "refines": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "text",
+        "rationale",
+        "strength",
+        "prefer_over"
+      ]
+    },
+    "non_goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "proposed",
+            "retired",
+            "superseded"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "redirect": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applies_to": {
+          "$ref": "#/$defs/selector"
+        },
+        "revisit_if": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "text",
+        "rationale",
+        "redirect"
+      ]
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "accepted",
+            "retired",
+            "superseded"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": [
+            "accept",
+            "decline",
+            "park"
+          ]
+        },
+        "revisit_if": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cites": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "date",
+        "outcome",
+        "text",
+        "rationale",
+        "revisit_if",
+        "cites"
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "status": {
+          "enum": [
+            "recorded",
+            "retired",
+            "superseded"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cites": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+          }
+        },
+        "status_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "date",
+        "text"
+      ]
+    },
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "accepted",
+            "retired",
+            "superseded"
+          ]
+        },
+        "exception_to": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "applies_to": {
+          "$ref": "#/$defs/selector"
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allows": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revisit_if": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expires_on": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "exception_to",
+        "applies_to",
+        "condition",
+        "allows",
+        "rationale",
+        "revisit_if"
+      ]
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "proposed",
+            "retired",
+            "superseded"
+          ]
+        },
+        "validates": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "check": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "forbid_literal"
+            },
+            "literal": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "literal"
+          ]
+        },
+        "status_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-(?!0+$)[0-9]{3,}$"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "validates",
+        "text"
+      ]
+    }
+  }
+}

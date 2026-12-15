@@ -1,0 +1,59 @@
+version: 1
+layer: repository
+namespace: STR
+purpose: Make repository direction inspectable and testable without transferring proposal content or authority.
+addition_scope: closed
+statements:
+  - id: STR-001
+    status: active
+    text: Machine-readable results MUST remain a standalone JSON document when requested.
+    rationale: Mixing output with results breaks interoperability.
+    strength: MUST
+  - id: STR-002
+    status: active
+    text: Proposal text MUST NOT be executed as code.
+    rationale: Untrusted content can cause harm when executed.
+    strength: MUST NOT
+    applies_to:
+      paths: [src/**]
+      keywords: [proposal text]
+  - id: STR-003
+    status: active
+    text: Prefer transparent built-in criteria.
+    rationale: Deterministic checks can be inspected and reproduced.
+    strength: SHOULD
+    applies_to:
+      paths: [schema/**]
+      keywords: [deterministic criteria]
+  - id: STR-004
+    status: active
+    text: Keep findings traceable with stable IDs.
+    rationale: Readers need to follow findings to their source.
+    strength: SHOULD
+    applies_to:
+      keywords: [stable IDs]
+tenets:
+  - id: STR-005
+    status: active
+    text: Prefer deterministic checks over hosted judging.
+    rationale: Transparent checks are easier to inspect.
+    strength: SHOULD
+    prefer_over: Hosted model judging.
+    applies_to:
+      keywords: [model judging]
+non_goals:
+  - id: STR-006
+    status: active
+    text: A hosted model service is outside the project scope.
+    rationale: The caller retains control over what is shared.
+    redirect: Use the review bundle with an agent you already trust.
+    applies_to:
+      keywords: [hosted model]
+criteria:
+  - id: STR-007
+    status: active
+    validates: STR-002
+    text: Added proposal content must not contain the guarded literal.
+    check:
+      kind: forbid_literal
+      literal: 'eval('

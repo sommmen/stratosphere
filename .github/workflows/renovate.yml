@@ -1,0 +1,67 @@
+name: Renovate
+
+on:
+  push:
+    branches:
+      - "main"
+    paths:
+      # Configuration: re-run so config changes take effect immediately.
+      # `renovate.json` holds the package rules; `renovate-config.json` is the
+      # self-hosted runner config passed via `configurationFile:`. Watch both —
+      # watching only the runner config means package-rule edits never trigger.
+      - "renovate.json"
+      - "renovate-config.json"
+      - ".github/workflows/renovate.yml"
+      # Shared dependency manifests: a merge here puts every other open
+      # dependency PR one commit behind the default branch. Re-running lets
+      # Renovate rebase them right away instead of leaving them conflicted
+      # until the next cron.
+      - "package.json"
+      - "pnpm-lock.yaml"
+  workflow_dispatch: # Allow running the workflow manually from the GitHub UI
+  schedule:
+    - cron: "0 8 * * *"
+
+# Renovate mutates branches, so overlapping runs can race. Queue a follow-up run
+# instead of cancelling: the in-progress run may predate the merge that
+# triggered this one, so cancelling it could drop the rebase we want.
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+# The GitHub App token does the pushing, so `GITHUB_TOKEN` only checks out the repo.
+# `packages: read` is kept so the repo is ready for a private feed. A GITHUB_TOKEN-only
+# bootstrap needs more: see docs/Renovate/Renovate.md.
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Only a non-default token lets automerge trigger the required workflow runs.
+      # The client ID is a repository variable; the private key is a secret.
+      # See docs/Renovate/Renovate.md#authentication.
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Renovate pushes with its own token, so the checkout keeps no credential.
+          persist-credentials: false
+
+      - name: Self-hosted Renovate
+        # Pinned to a commit SHA with a version comment; Renovate's self-update rule keeps both current.
+        uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
+        with:
+          configurationFile: renovate-config.json
+          token: ${{ steps.app-token.outputs.token }}

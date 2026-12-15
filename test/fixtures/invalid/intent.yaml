@@ -1,0 +1,17 @@
+version: 1
+layer: repository
+namespace: INV
+purpose: Test cycle diagnostics.
+statements:
+  - id: INV-001
+    status: active
+    text: First.
+    rationale: Test.
+    strength: SHOULD
+    refines: [INV-002]
+  - id: INV-002
+    status: active
+    text: Second.
+    rationale: Test.
+    strength: SHOULD
+    refines: [INV-001]
