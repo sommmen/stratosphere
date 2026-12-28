@@ -61,7 +61,7 @@ jobs:
 
       - name: Self-hosted Renovate
         # Pinned to a commit SHA with a version comment; Renovate's self-update rule keeps both current.
-        uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
+        uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
           configurationFile: renovate-config.json
           token: ${{ steps.app-token.outputs.token }}
